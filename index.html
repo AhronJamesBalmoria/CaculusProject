@@ -1,0 +1,895 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Break-Even Profit Analyzer</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Nunito+Sans:wght@400;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'Nunito Sans', sans-serif;
+  background: #f0f4ff;
+  color: #1e2235;
+  min-height: 100vh;
+}
+
+/* ── Page shell ── */
+.page {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 32px 20px 60px;
+}
+
+/* ── Header ── */
+.hero {
+  text-align: center;
+  margin-bottom: 36px;
+}
+.hero-badge {
+  display: inline-block;
+  background: #dce8ff;
+  color: #2d5be3;
+  font-family: 'Nunito', sans-serif;
+  font-weight: 700;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 5px 14px;
+  border-radius: 100px;
+  margin-bottom: 14px;
+}
+.hero h1 {
+  font-family: 'Nunito', sans-serif;
+  font-size: clamp(26px, 5vw, 40px);
+  font-weight: 900;
+  color: #1e2235;
+  line-height: 1.15;
+  margin-bottom: 10px;
+}
+.hero h1 em { font-style: normal; color: #2d5be3; }
+.hero p {
+  font-size: 16px;
+  color: #5a607a;
+  max-width: 520px;
+  margin: 0 auto;
+  line-height: 1.65;
+}
+
+/* ── "How it works" strip ── */
+.how-strip {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin-bottom: 32px;
+}
+@media (max-width: 600px) { .how-strip { grid-template-columns: 1fr; } }
+
+.how-card {
+  background: #fff;
+  border-radius: 14px;
+  padding: 18px 16px;
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  box-shadow: 0 2px 8px rgba(45,91,227,0.06);
+}
+.how-num {
+  width: 32px; height: 32px;
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-family: 'Nunito', sans-serif;
+  font-weight: 900;
+  font-size: 15px;
+  flex-shrink: 0;
+}
+.n1 { background: #fff0d6; color: #c97a00; }
+.n2 { background: #d6edff; color: #1872c9; }
+.n3 { background: #d6ffe9; color: #0e9a52; }
+.how-card h3 { font-family: 'Nunito', sans-serif; font-weight: 800; font-size: 14px; margin-bottom: 3px; }
+.how-card p { font-size: 12px; color: #6b7280; line-height: 1.5; }
+
+/* ── Section card ── */
+.section-card {
+  background: #fff;
+  border-radius: 18px;
+  padding: 28px 28px;
+  box-shadow: 0 2px 12px rgba(45,91,227,0.06);
+  margin-bottom: 20px;
+}
+.section-title {
+  font-family: 'Nunito', sans-serif;
+  font-weight: 800;
+  font-size: 18px;
+  color: #1e2235;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+.section-icon { display: none; }
+.icon-orange { background: #fff0d6; }
+.icon-blue   { background: #d6edff; }
+.icon-green  { background: #d6ffe9; }
+
+.section-desc {
+  font-size: 13px;
+  color: #6b7280;
+  margin-bottom: 22px;
+  line-height: 1.55;
+}
+
+/* ── Scenario buttons ── */
+.scenario-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 28px;
+}
+.scenario-btn {
+  font-family: 'Nunito', sans-serif;
+  font-weight: 700;
+  font-size: 13px;
+  padding: 8px 18px;
+  border-radius: 100px;
+  border: 2px solid #e2e8f5;
+  background: #fff;
+  color: #5a607a;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.scenario-btn:hover { border-color: #2d5be3; color: #2d5be3; background: #f0f4ff; }
+.scenario-btn.active { border-color: #2d5be3; background: #2d5be3; color: #fff; }
+
+/* ── Slider groups ── */
+.slider-group { margin-bottom: 22px; }
+.slider-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 4px;
+}
+.slider-label {
+  font-family: 'Nunito', sans-serif;
+  font-weight: 700;
+  font-size: 14px;
+  color: #1e2235;
+}
+.slider-value {
+  font-family: 'Nunito', sans-serif;
+  font-weight: 800;
+  font-size: 18px;
+  color: #2d5be3;
+}
+.slider-hint {
+  font-size: 12px;
+  color: #9ca3af;
+  margin-bottom: 8px;
+  line-height: 1.4;
+}
+input[type=range] {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 6px;
+  border-radius: 3px;
+  outline: none;
+  cursor: pointer;
+}
+input[type=range].orange-range { background: linear-gradient(to right, #f59e0b var(--pct,50%), #e9edf5 var(--pct,50%)); }
+input[type=range].blue-range   { background: linear-gradient(to right, #2d5be3 var(--pct,50%), #e9edf5 var(--pct,50%)); }
+input[type=range].orange-range::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 20px; height: 20px;
+  background: #fff; border: 3px solid #f59e0b;
+  border-radius: 50%; box-shadow: 0 2px 6px rgba(245,158,11,0.3);
+}
+input[type=range].blue-range::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 20px; height: 20px;
+  background: #fff; border: 3px solid #2d5be3;
+  border-radius: 50%; box-shadow: 0 2px 6px rgba(45,91,227,0.3);
+}
+input[type=range]::-moz-range-thumb {
+  width: 20px; height: 20px; background: #fff;
+  border-radius: 50%; cursor: pointer;
+}
+
+.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+@media (max-width: 600px) { .two-col { grid-template-columns: 1fr; } }
+
+/* ── Live formula box ── */
+.formula-box {
+  background: #f8f9ff;
+  border: 1.5px dashed #c7d2f0;
+  border-radius: 10px;
+  padding: 12px 16px;
+  margin-top: 18px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.formula-label { font-size: 12px; color: #9ca3af; flex-shrink: 0; }
+.formula-text {
+  font-family: 'Nunito', sans-serif;
+  font-weight: 700;
+  font-size: 14px;
+  color: #2d5be3;
+}
+
+/* ── Result cards ── */
+.results-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  margin-bottom: 20px;
+}
+@media (max-width: 700px) { .results-grid { grid-template-columns: repeat(2,1fr); } }
+
+.result-card {
+  border-radius: 14px;
+  padding: 18px 16px;
+  text-align: center;
+}
+.rc-yellow { background: #fffbe8; border: 1.5px solid #fde68a; }
+.rc-blue   { background: #eff5ff; border: 1.5px solid #bfcfff; }
+.rc-green  { background: #edfff5; border: 1.5px solid #a7f3d0; }
+.rc-red    { background: #fff1f1; border: 1.5px solid #fca5a5; }
+
+.rc-label  { font-size: 11px; color: #6b7280; font-weight: 600; margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.06em; }
+.rc-value  { font-family: 'Nunito', sans-serif; font-weight: 900; font-size: 22px; line-height: 1; color: #1e2235; }
+.rc-value.green { color: #059669; }
+.rc-value.red   { color: #dc2626; }
+.rc-sub    { font-size: 11px; color: #9ca3af; margin-top: 3px; }
+
+/* ── Profit verdict banner ── */
+.verdict {
+  border-radius: 14px;
+  padding: 16px 20px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 20px;
+  font-family: 'Nunito', sans-serif;
+  font-weight: 700;
+  font-size: 15px;
+}
+.verdict.good { background: #edfff5; border: 1.5px solid #6ee7b7; color: #065f46; }
+.verdict.bad  { background: #fff1f1; border: 1.5px solid #fca5a5; color: #7f1d1d; }
+.verdict.warn { background: #fffbe8; border: 1.5px solid #fde68a; color: #78350f; }
+.verdict-icon { width: 10px; height: 10px; border-radius: 50%; background: currentColor; flex-shrink: 0; margin-top: 4px; font-size: 0; }
+.verdict-text p { font-weight: 400; font-size: 13px; margin-top: 2px; opacity: 0.85; line-height: 1.5; }
+
+/* ── Charts ── */
+.chart-wrap { position: relative; height: 300px; margin-bottom: 8px; }
+.marginal-wrap { position: relative; height: 230px; margin-bottom: 8px; }
+
+.chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-bottom: 16px;
+}
+.leg-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: #5a607a;
+  font-weight: 600;
+}
+.leg-dot {
+  width: 10px; height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.leg-dash {
+  width: 16px; height: 3px;
+  border-radius: 2px;
+  border-top: 3px dashed;
+  flex-shrink: 0;
+}
+
+/* ── Callout tip ── */
+.tip-box {
+  background: #fffbe8;
+  border: 1.5px solid #fde68a;
+  border-radius: 12px;
+  padding: 14px 18px;
+  font-size: 13px;
+  color: #78350f;
+  line-height: 1.6;
+}
+.tip-box strong { font-family: 'Nunito', sans-serif; font-weight: 800; }
+
+/* ── Glossary ── */
+.glossary {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 6px;
+}
+@media (max-width: 600px) { .glossary { grid-template-columns: 1fr; } }
+.gloss-item {
+  background: #f8f9ff;
+  border-radius: 10px;
+  padding: 12px 14px;
+}
+.gloss-term {
+  font-family: 'Nunito', sans-serif;
+  font-weight: 800;
+  font-size: 13px;
+  color: #2d5be3;
+  margin-bottom: 3px;
+}
+.gloss-def { font-size: 12px; color: #5a607a; line-height: 1.5; }
+
+/* section divider label */
+.chart-section-label {
+  font-family: 'Nunito', sans-serif;
+  font-weight: 800;
+  font-size: 14px;
+  color: #1e2235;
+  margin-bottom: 4px;
+}
+.chart-section-sub {
+  font-size: 12px;
+  color: #9ca3af;
+  margin-bottom: 14px;
+}
+
+/* responsive tweaks */
+@media (max-width: 500px) {
+  .section-card { padding: 20px 16px; }
+  .results-grid { grid-template-columns: 1fr 1fr; }
+}
+</style>
+</head>
+<body>
+<div class="page">
+
+  <!-- ── Hero ── -->
+  <div class="hero">
+    <div class="hero-badge">Business Math Tool</div>
+    <h1>When Does My Business<br><em>Start Making Money?</em></h1>
+    <p>Adjust your costs and prices below. The charts update instantly to show you exactly when your business becomes profitable — and how to maximize it.</p>
+  </div>
+
+  <!-- ── How it works strip ── -->
+  <div class="how-strip">
+    <div class="how-card">
+      <div class="how-num n1">1</div>
+      <div>
+        <h3>Set Your Costs</h3>
+        <p>Enter your fixed costs (rent, equipment) and how much each extra unit costs to make.</p>
+      </div>
+    </div>
+    <div class="how-card">
+      <div class="how-num n2">2</div>
+      <div>
+        <h3>Set Your Price</h3>
+        <p>Enter your selling price. Revenue = price × units sold.</p>
+      </div>
+    </div>
+    <div class="how-card">
+      <div class="how-num n3">3</div>
+      <div>
+        <h3>Find the Sweet Spot</h3>
+        <p>The tool finds the exact quantity where profit is highest — the MR = MC point.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Step 1: Pick a scenario ── -->
+  <div class="section-card">
+    <div class="section-title">
+      <div class="section-icon icon-orange"></div>
+      Step 1 — Pick a Business Type
+    </div>
+    <p class="section-desc">Choose a scenario to auto-fill realistic numbers, or adjust the sliders yourself.</p>
+
+    <div class="scenario-row">
+      <button class="scenario-btn active" onclick="applyPreset('factory')">Factory</button>
+      <button class="scenario-btn" onclick="applyPreset('bakery')">Bakery</button>
+      <button class="scenario-btn" onclick="applyPreset('software')">SaaS App</button>
+      <button class="scenario-btn" onclick="applyPreset('tshirt')">T-Shirt Shop</button>
+    </div>
+
+    <!-- Cost sliders -->
+    <div class="two-col">
+      <div>
+        <div class="slider-group">
+          <div class="slider-header">
+            <span class="slider-label">Fixed Costs</span>
+            <span class="slider-value">$<span id="val-fixed">200</span></span>
+          </div>
+          <p class="slider-hint">One-time costs regardless of how much you produce — rent, equipment, licenses.</p>
+          <input type="range" id="sl-fixed" class="orange-range" min="0" max="800" step="10" value="200" oninput="onSlider()">
+        </div>
+
+        <div class="slider-group">
+          <div class="slider-header">
+            <span class="slider-label">Cost Per Extra Unit</span>
+            <span class="slider-value">$<span id="val-varcost">5</span></span>
+          </div>
+          <p class="slider-hint">How much it costs to produce one more item (materials, labour per unit).</p>
+          <input type="range" id="sl-varcost" class="orange-range" min="0" max="30" step="0.5" value="5" oninput="onSlider()">
+        </div>
+
+        <div class="slider-group">
+          <div class="slider-header">
+            <span class="slider-label">Rising Cost Factor</span>
+            <span class="slider-value"><span id="val-quad">0.08</span></span>
+          </div>
+          <p class="slider-hint">At high volumes, costs rise faster (overtime, crowding). Higher = steeper cost curve.</p>
+          <input type="range" id="sl-quad" class="orange-range" min="0" max="0.4" step="0.01" value="0.08" oninput="onSlider()">
+        </div>
+      </div>
+
+      <div>
+        <div class="slider-group">
+          <div class="slider-header">
+            <span class="slider-label">Selling Price Per Unit</span>
+            <span class="slider-value">$<span id="val-price">18</span></span>
+          </div>
+          <p class="slider-hint">The base price you charge for each unit sold.</p>
+          <input type="range" id="sl-price" class="blue-range" min="1" max="60" step="0.5" value="18" oninput="onSlider()">
+        </div>
+
+        <div class="slider-group">
+          <div class="slider-header">
+            <span class="slider-label">Price Drop at High Volume</span>
+            <span class="slider-value"><span id="val-demand">0.04</span></span>
+          </div>
+          <p class="slider-hint">To sell more units, you often need to lower your price a little. Higher = price drops faster.</p>
+          <input type="range" id="sl-demand" class="blue-range" min="0" max="0.3" step="0.005" value="0.04" oninput="onSlider()">
+        </div>
+
+        <div class="slider-group">
+          <div class="slider-header">
+            <span class="slider-label">Units to Show on Graph</span>
+            <span class="slider-value"><span id="val-qmax">100</span> units</span>
+          </div>
+          <p class="slider-hint">Maximum quantity shown on the charts.</p>
+          <input type="range" id="sl-qmax" class="blue-range" min="20" max="200" step="5" value="100" oninput="onSlider()">
+        </div>
+      </div>
+    </div>
+
+    <!-- Live formula display -->
+    <div class="two-col" style="margin-top:4px">
+      <div class="formula-box">
+        <span class="formula-label">Cost formula:</span>
+        <span class="formula-text" id="cost-formula">C(q) = ...</span>
+      </div>
+      <div class="formula-box">
+        <span class="formula-label">Revenue formula:</span>
+        <span class="formula-text" id="rev-formula">R(q) = ...</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Step 2: Results ── -->
+  <div class="section-card">
+    <div class="section-title">
+      <div class="section-icon icon-green"></div>
+      Step 2 — Your Results at a Glance
+    </div>
+    <p class="section-desc">These numbers update automatically as you move the sliders above.</p>
+
+    <div class="results-grid">
+      <div class="result-card rc-blue">
+        
+        <div class="rc-label">Best Quantity</div>
+        <div class="rc-value" id="res-qstar">—</div>
+        <div class="rc-sub">units to produce</div>
+      </div>
+      <div class="result-card rc-green">
+        
+        <div class="rc-label">Maximum Profit</div>
+        <div class="rc-value" id="res-profit">—</div>
+        <div class="rc-sub">at best quantity</div>
+      </div>
+      <div class="result-card rc-yellow">
+        
+        <div class="rc-label">Break-Even Point</div>
+        <div class="rc-value" id="res-be">—</div>
+        <div class="rc-sub">units (profit = $0)</div>
+      </div>
+      <div class="result-card rc-red">
+        
+        <div class="rc-label">Profit Range</div>
+        <div class="rc-value" id="res-zone" style="font-size:17px">—</div>
+        <div class="rc-sub">profitable units</div>
+      </div>
+    </div>
+
+    <!-- Verdict banner -->
+    <div class="verdict" id="verdict-banner">
+      <div class="verdict-icon"></div>
+      <div class="verdict-text">
+        <div id="verdict-title">Calculating...</div>
+        <p id="verdict-body">Adjust the sliders to see your results.</p>
+      </div>
+    </div>
+
+    <div class="tip-box">
+      
+      <div><strong>What is MR = MC?</strong> Marginal Revenue (MR) is how much extra money you earn from selling one more unit. Marginal Cost (MC) is how much it costs to make one more unit. Profit is highest at the exact point where these two are equal — producing more after this point actually loses money.</div>
+    </div>
+  </div>
+
+  <!-- ── Step 3: Charts ── -->
+  <div class="section-card">
+    <div class="section-title">
+      <div class="section-icon icon-blue"></div>
+      Step 3 — See It on the Charts
+    </div>
+    <p class="section-desc">The shaded green area shows where your business is profitable. The yellow dashed line marks the best quantity.</p>
+
+    <div class="chart-legend">
+      <span class="leg-item"><span class="leg-dot" style="background:#e55c5c"></span> Total Cost</span>
+      <span class="leg-item"><span class="leg-dot" style="background:#2d5be3"></span> Total Revenue</span>
+      <span class="leg-item"><span class="leg-dot" style="background:#10b981"></span> Profit</span>
+      <span class="leg-item"><span class="leg-dash" style="color:#f59e0b"></span> Best Quantity (q*)</span>
+    </div>
+
+    <div class="chart-section-label">Revenue & Cost Curves</div>
+    <div class="chart-section-sub">Where the blue line is above the red line, your business makes a profit.</div>
+    <div class="chart-wrap">
+      <canvas id="mainChart" role="img" aria-label="Chart showing total cost, total revenue and profit versus quantity produced"></canvas>
+    </div>
+
+    <div style="height:24px"></div>
+
+    <div class="chart-section-label">Marginal (Per-Unit) Analysis — The Calculus Part</div>
+    <div class="chart-section-sub">
+      MC = cost of one more unit &nbsp;·&nbsp; MR = revenue from one more unit &nbsp;·&nbsp;
+      <strong>Where they cross = maximum profit</strong>
+    </div>
+    <div class="chart-legend">
+      <span class="leg-item"><span class="leg-dot" style="background:#e55c5c"></span> Marginal Cost (MC)</span>
+      <span class="leg-item"><span class="leg-dot" style="background:#2d5be3"></span> Marginal Revenue (MR)</span>
+      <span class="leg-item"><span class="leg-dot" style="background:#10b981"></span> Marginal Profit</span>
+    </div>
+    <div class="marginal-wrap">
+      <canvas id="marginalChart" role="img" aria-label="Chart showing marginal cost and marginal revenue versus quantity"></canvas>
+    </div>
+
+    <!-- At q* readouts -->
+    <div class="two-col" style="margin-top:16px">
+      <div class="formula-box" style="background:#edfff5; border-color:#a7f3d0;">
+        <span class="formula-label">At best quantity — MC:</span>
+        <span class="formula-text" id="mc-val" style="color:#059669">—</span>
+      </div>
+      <div class="formula-box" style="background:#eff5ff; border-color:#bfcfff;">
+        <span class="formula-label">At best quantity — MR:</span>
+        <span class="formula-text" id="mr-val">—</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Glossary ── -->
+  <div class="section-card">
+    <div class="section-title">
+      <div class="section-icon" style="background:#f3f4f6"></div>
+      Plain-English Glossary
+    </div>
+    <p class="section-desc">New to these terms? Here's what everything means.</p>
+    <div class="glossary">
+      <div class="gloss-item">
+        <div class="gloss-term">Fixed Cost</div>
+        <div class="gloss-def">Costs you pay no matter what — like rent or equipment. They don't change when you produce more or less.</div>
+      </div>
+      <div class="gloss-item">
+        <div class="gloss-term">Variable Cost</div>
+        <div class="gloss-def">Costs that grow with production — materials, packaging, labour per item.</div>
+      </div>
+      <div class="gloss-item">
+        <div class="gloss-term">Total Revenue</div>
+        <div class="gloss-def">All the money coming in from sales. Revenue = price × quantity sold.</div>
+      </div>
+      <div class="gloss-item">
+        <div class="gloss-term">Break-Even Point</div>
+        <div class="gloss-def">The quantity where revenue exactly covers costs — profit is zero. You need to sell more than this to make money.</div>
+      </div>
+      <div class="gloss-item">
+        <div class="gloss-term">Marginal Cost (MC)</div>
+        <div class="gloss-def">How much does producing ONE more unit cost? This is the derivative (slope) of the total cost curve.</div>
+      </div>
+      <div class="gloss-item">
+        <div class="gloss-term">Marginal Revenue (MR)</div>
+        <div class="gloss-def">How much extra money do you earn from selling ONE more unit? This is the derivative (slope) of the total revenue curve.</div>
+      </div>
+      <div class="gloss-item">
+        <div class="gloss-term">MR = MC Rule</div>
+        <div class="gloss-def">Calculus tells us profit is maximized at the point where MR = MC. Before this point, each extra unit adds profit. After it, each unit loses money.</div>
+      </div>
+      <div class="gloss-item">
+        <div class="gloss-term">Optimal Quantity (q*)</div>
+        <div class="gloss-def">The exact number of units you should produce to earn the most profit. Found by setting MR = MC and solving for q.</div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /page -->
+
+<script>
+// ── Presets ────────────────────────────────────────────────────────────────────
+const presets = {
+  factory:  { fixed:200, varcost:5,   quad:0.08, price:18, demand:0.04, qmax:100 },
+  bakery:   { fixed:80,  varcost:2,   quad:0.05, price:10, demand:0.02, qmax:120 },
+  software: { fixed:500, varcost:1,   quad:0.01, price:30, demand:0.06, qmax:160 },
+  tshirt:   { fixed:120, varcost:4,   quad:0.06, price:22, demand:0.05, qmax:100 },
+};
+
+let state = { ...presets.factory };
+
+// ── Math ───────────────────────────────────────────────────────────────────────
+function C(q)   { return state.fixed + state.varcost * q + state.quad * q * q; }
+function R(q)   { return state.price * q - state.demand * q * q; }
+function Pi(q)  { return R(q) - C(q); }
+function MC(q)  { return state.varcost + 2 * state.quad * q; }
+function MR(q)  { return state.price - 2 * state.demand * q; }
+function MPi(q) { return MR(q) - MC(q); }
+
+// MR = MC → q* = (price - varcost) / (2*(demand + quad))
+function optQ() {
+  const d = 2 * (state.demand + state.quad);
+  if (Math.abs(d) < 1e-9) return null;
+  const q = (state.price - state.varcost) / d;
+  return q > 0 ? q : null;
+}
+
+// Break-even: Pi(q) = 0  →  -(quad+demand)*q^2 + (price-varcost)*q - fixed = 0
+function breakEven() {
+  const A = -(state.quad + state.demand);
+  const B = state.price - state.varcost;
+  const Cv = -state.fixed;
+  if (Math.abs(A) < 1e-9) {
+    const q = -Cv / B;
+    return q > 0 ? [q] : [];
+  }
+  const disc = B * B - 4 * A * Cv;
+  if (disc < 0) return [];
+  const q1 = (-B - Math.sqrt(disc)) / (2 * A);
+  const q2 = (-B + Math.sqrt(disc)) / (2 * A);
+  return [q1, q2].filter(v => v > 0).sort((a,b) => a - b);
+}
+
+// ── Helpers ────────────────────────────────────────────────────────────────────
+function money(v) { return (v < 0 ? '-$' : '$') + Math.abs(v).toFixed(0); }
+function round1(v) { return Math.round(v * 10) / 10; }
+
+function updateSliderFill(el) {
+  const min = parseFloat(el.min), max = parseFloat(el.max), val = parseFloat(el.value);
+  const pct = ((val - min) / (max - min)) * 100;
+  el.style.setProperty('--pct', pct + '%');
+}
+
+// ── Charts init ────────────────────────────────────────────────────────────────
+let mainChart, margChart;
+
+function initCharts() {
+  const sharedTooltip = {
+    backgroundColor: '#1e2235',
+    titleColor: '#9ca3af',
+    bodyColor: '#f1f5f9',
+    borderColor: 'rgba(255,255,255,0.1)',
+    borderWidth: 1,
+    padding: 12,
+    titleFont: { family: 'Nunito Sans, sans-serif', size: 11 },
+    bodyFont: { family: 'Nunito, sans-serif', size: 12, weight: '700' },
+    callbacks: {
+      title: items => `Quantity: ${items[0].label} units`,
+      label: item => ` ${item.dataset.label}: $${parseFloat(item.raw).toFixed(2)}`
+    }
+  };
+  const sharedScales = {
+    x: {
+      grid: { color: 'rgba(30,34,53,0.06)' },
+      ticks: { color: '#9ca3af', font: { family: 'Nunito Sans, sans-serif', size: 11 }, maxTicksLimit: 10 },
+      title: { display: true, text: 'Quantity (units)', color: '#6b7280', font: { size: 12 } }
+    },
+    y: {
+      grid: { color: 'rgba(30,34,53,0.06)' },
+      ticks: { color: '#9ca3af', font: { family: 'Nunito Sans, sans-serif', size: 11 }, maxTicksLimit: 8,
+               callback: v => '$' + v.toFixed(0) },
+      title: { display: true, text: 'Dollars ($)', color: '#6b7280', font: { size: 12 } }
+    }
+  };
+
+  mainChart = new Chart(document.getElementById('mainChart').getContext('2d'), {
+    type: 'line',
+    data: { labels: [], datasets: [
+      { label: 'Total Cost',    data: [], borderColor: '#e55c5c', backgroundColor: 'transparent', borderWidth: 2.5, pointRadius: 0, tension: 0.4 },
+      { label: 'Total Revenue', data: [], borderColor: '#2d5be3', backgroundColor: 'transparent', borderWidth: 2.5, pointRadius: 0, tension: 0.4 },
+      { label: 'Profit',        data: [], borderColor: '#10b981', backgroundColor: 'rgba(16,185,129,0.08)', fill: true, borderWidth: 2, pointRadius: 0, tension: 0.4 },
+      { label: 'Best Qty (q*)', data: [], borderColor: '#f59e0b', backgroundColor: 'transparent', borderWidth: 2, borderDash: [6,4], pointRadius: 0 },
+    ]},
+    options: {
+      responsive: true, maintainAspectRatio: false, animation: { duration: 250 },
+      interaction: { mode: 'index', intersect: false },
+      plugins: { legend: { display: false }, tooltip: sharedTooltip },
+      scales: sharedScales
+    }
+  });
+
+  margChart = new Chart(document.getElementById('marginalChart').getContext('2d'), {
+    type: 'line',
+    data: { labels: [], datasets: [
+      { label: 'Marginal Cost (MC)',    data: [], borderColor: '#e55c5c', backgroundColor: 'transparent', borderWidth: 2.5, pointRadius: 0, tension: 0.3 },
+      { label: 'Marginal Revenue (MR)', data: [], borderColor: '#2d5be3', backgroundColor: 'transparent', borderWidth: 2.5, pointRadius: 0, tension: 0.3 },
+      { label: 'Marginal Profit',       data: [], borderColor: '#10b981', backgroundColor: 'transparent', borderWidth: 2, borderDash: [4,3], pointRadius: 0, tension: 0.3 },
+    ]},
+    options: {
+      responsive: true, maintainAspectRatio: false, animation: { duration: 250 },
+      interaction: { mode: 'index', intersect: false },
+      plugins: { legend: { display: false }, tooltip: sharedTooltip },
+      scales: {
+        x: { ...sharedScales.x },
+        y: {
+          ...sharedScales.y,
+          ticks: { ...sharedScales.y.ticks, callback: v => '$' + v.toFixed(0) },
+          grid: { color: ctx => ctx.tick.value === 0 ? 'rgba(30,34,53,0.25)' : 'rgba(30,34,53,0.06)' }
+        }
+      }
+    }
+  });
+}
+
+// ── Main update ────────────────────────────────────────────────────────────────
+function update() {
+  const qmax = state.qmax;
+  const N = 80;
+  const qs = Array.from({ length: N }, (_, i) => (i / (N-1)) * qmax);
+  const labels = qs.map(q => q.toFixed(0));
+
+  const tcArr  = qs.map(q => +C(q).toFixed(2));
+  const trArr  = qs.map(q => +R(q).toFixed(2));
+  const piArr  = qs.map(q => +Pi(q).toFixed(2));
+  const mcArr  = qs.map(q => +MC(q).toFixed(2));
+  const mrArr  = qs.map(q => +MR(q).toFixed(2));
+  const mpiArr = qs.map(q => +MPi(q).toFixed(2));
+
+  const qStar = optQ();
+  const qStarClamped = qStar && qStar <= qmax ? qStar : null;
+
+  // q* vertical line in main chart: spike at nearest index
+  const qStarLine = qs.map(() => null);
+  if (qStarClamped !== null) {
+    const idx = qs.reduce((best, q, i) => Math.abs(q - qStarClamped) < Math.abs(qs[best] - qStarClamped) ? i : best, 0);
+    qStarLine[idx] = Math.max(...tcArr, ...trArr) * 1.05;
+  }
+
+  // Push to charts
+  mainChart.data.labels = labels;
+  mainChart.data.datasets[0].data = tcArr;
+  mainChart.data.datasets[1].data = trArr;
+  mainChart.data.datasets[2].data = piArr;
+  mainChart.data.datasets[3].data = qStarLine;
+  mainChart.update();
+
+  margChart.data.labels = labels;
+  margChart.data.datasets[0].data = mcArr;
+  margChart.data.datasets[1].data = mrArr;
+  margChart.data.datasets[2].data = mpiArr;
+  margChart.update();
+
+  // ── Formulas ──
+  const fc = state.fixed, vc = round1(state.varcost), qc = round1(state.quad);
+  const pr = round1(state.price), dm = round1(state.demand);
+  document.getElementById('cost-formula').textContent =
+    `C(q) = ${fc} + ${vc}q + ${qc}q²`;
+  document.getElementById('rev-formula').textContent =
+    `R(q) = ${pr}q − ${dm}q²`;
+
+  // ── Result cards ──
+  const qOpt = qStarClamped !== null ? Math.round(qStarClamped) : null;
+  const piOpt = qOpt !== null ? Pi(qOpt) : null;
+  const bePoints = breakEven();
+
+  document.getElementById('res-qstar').textContent  = qOpt !== null ? qOpt : '—';
+  const profitEl = document.getElementById('res-profit');
+  if (piOpt !== null) {
+    profitEl.textContent  = money(piOpt);
+    profitEl.className = 'rc-value ' + (piOpt >= 0 ? 'green' : 'red');
+  } else {
+    profitEl.textContent = '—'; profitEl.className = 'rc-value';
+  }
+  document.getElementById('res-be').textContent =
+    bePoints.length > 0 ? Math.round(bePoints[0]) : '—';
+  document.getElementById('res-zone').textContent =
+    bePoints.length >= 2 ? `${Math.round(bePoints[0])} – ${Math.round(bePoints[1])}` :
+    bePoints.length === 1 ? `> ${Math.round(bePoints[0])}` : '—';
+
+  // ── Marginal vals at q* ──
+  if (qOpt !== null) {
+    document.getElementById('mc-val').textContent = '$' + MC(qOpt).toFixed(2);
+    document.getElementById('mr-val').textContent = '$' + MR(qOpt).toFixed(2);
+  } else {
+    document.getElementById('mc-val').textContent = '—';
+    document.getElementById('mr-val').textContent = '—';
+  }
+
+  // ── Verdict banner ──
+  const banner  = document.getElementById('verdict-banner');
+  const title   = document.getElementById('verdict-title');
+  const body    = document.getElementById('verdict-body');
+  const icon    = banner.querySelector('.verdict-icon');
+
+  if (piOpt === null) {
+    banner.className = 'verdict warn';
+    icon.textContent = '!';
+    title.textContent = 'No profit maximum found in this range.';
+    body.textContent = 'Try increasing your selling price or decreasing your costs.';
+  } else if (piOpt > 0) {
+    banner.className = 'verdict good';
+    icon.textContent = '+';
+    title.textContent = `Great! Your business is profitable at the right quantity.`;
+    body.textContent = `Produce ${qOpt} units to earn a maximum profit of ${money(piOpt)}. ` +
+      (bePoints.length >= 2 ? `You're profitable between ${Math.round(bePoints[0])} and ${Math.round(bePoints[1])} units.` : '');
+  } else {
+    banner.className = 'verdict bad';
+    icon.textContent = '-';
+    title.textContent = `At the best quantity, this business is still losing money.`;
+    body.textContent = `Consider raising your price or reducing fixed/variable costs. The break-even point is at ${bePoints.length ? Math.round(bePoints[0]) : '?'} units.`;
+  }
+}
+
+// ── Slider wiring ──────────────────────────────────────────────────────────────
+function onSlider() {
+  const get = id => parseFloat(document.getElementById(id).value);
+  const setLabel = (id, v, dec) =>
+    document.getElementById(id).textContent = dec === 0 ? Math.round(v) : v.toFixed(dec);
+
+  state.fixed   = get('sl-fixed');
+  state.varcost = get('sl-varcost');
+  state.quad    = get('sl-quad');
+  state.price   = get('sl-price');
+  state.demand  = get('sl-demand');
+  state.qmax    = get('sl-qmax');
+
+  setLabel('val-fixed',   state.fixed,   0);
+  setLabel('val-varcost', state.varcost, 1);
+  setLabel('val-quad',    state.quad,    2);
+  setLabel('val-price',   state.price,   1);
+  setLabel('val-demand',  state.demand,  2);
+  setLabel('val-qmax',    state.qmax,    0);
+
+  // Fill track colours
+  ['sl-fixed','sl-varcost','sl-quad','sl-price','sl-demand','sl-qmax'].forEach(id => {
+    updateSliderFill(document.getElementById(id));
+  });
+
+  // Deactivate preset buttons
+  document.querySelectorAll('.scenario-btn').forEach(b => b.classList.remove('active'));
+  update();
+}
+
+function applyPreset(key) {
+  state = { ...presets[key] };
+  const map = { fixed:'sl-fixed', varcost:'sl-varcost', quad:'sl-quad',
+                price:'sl-price', demand:'sl-demand', qmax:'sl-qmax' };
+  Object.entries(map).forEach(([k, id]) => {
+    document.getElementById(id).value = state[k];
+  });
+  document.querySelectorAll('.scenario-btn').forEach(b => {
+    b.classList.toggle('active', b.getAttribute('onclick').includes(key));
+  });
+  onSlider();
+}
+
+// ── Boot ───────────────────────────────────────────────────────────────────────
+initCharts();
+// Init slider fill colours
+['sl-fixed','sl-varcost','sl-quad','sl-price','sl-demand','sl-qmax'].forEach(id => {
+  updateSliderFill(document.getElementById(id));
+});
+update();
+</script>
+</body>
+</html>
